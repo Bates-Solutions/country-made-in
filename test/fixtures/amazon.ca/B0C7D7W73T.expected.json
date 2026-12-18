@@ -1,0 +1,26 @@
+{
+  "url": "https://www.amazon.ca/dp/B0C7D7W73T",
+  "capturedAt": "2026-12-18",
+  "read": {
+    "label": "Country of Origin",
+    "rawText": "Canada"
+  },
+  "expect": {
+    "fields": [
+      {
+        "label": "Country of Origin",
+        "rawText": "Canada",
+        "kind": "manufactured",
+        "confidence": "high"
+      }
+    ],
+    "claims": {
+      "manufactured": {
+        "country": "CA",
+        "confidence": "high",
+        "agreement": "single-source"
+      }
+    }
+  },
+  "note": "Shown in both the details table and the detail bullets; counted once. Drafted 2026-12-18 from the rendered page (Playwright, signed out, search \"maple syrup\"); awaiting Mike's check against the page."
+}

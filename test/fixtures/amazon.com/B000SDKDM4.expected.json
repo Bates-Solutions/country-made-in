@@ -1,0 +1,13 @@
+{
+  "url": "https://www.amazon.com/dp/B000SDKDM4",
+  "capturedAt": "2026-12-18",
+  "read": {
+    "label": null,
+    "rawText": null
+  },
+  "expect": {
+    "fields": [],
+    "claims": {}
+  },
+  "note": "No origin field. The page shows 'Region of Origin: USA', which names where an ingredient or brand comes from, not where the product was made, so it is not ground truth. Drafted 2026-12-18 from the rendered page (Playwright, signed out, search \"whole bean coffee\"); awaiting Mike's check against the page."
+}

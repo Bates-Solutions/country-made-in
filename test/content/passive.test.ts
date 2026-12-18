@@ -208,6 +208,32 @@ describe('source toggles', () => {
   })
 })
 
+describe('a field shown in both the table and the bullets', () => {
+  const BOTH = Object.values(
+    import.meta.glob('../fixtures/amazon.ca/B0C7D7W73T.html', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    }) as Record<string, string>
+  )[0]
+  const BOTH_URL = 'https://www.amazon.ca/dp/B0C7D7W73T'
+  const tableOff = { ...DEFAULT_SETTINGS, sources: { 'amazon-detail-table': false } }
+
+  it('is still read from the bullets when the table source is off', async () => {
+    const result = await runPassiveTier(parse(BOTH), BOTH_URL, HOST, cache(), at, tableOff)
+    expect(result!.verdict.claims.manufactured?.country.code).toBe('CA')
+    expect(result!.verdict.evidence.map((e) => e.sourceId)).toEqual(['amazon-detail-bullets'])
+  })
+
+  it('is still read from the bullets when the table is switched off after caching', async () => {
+    const c = cache()
+    await runPassiveTier(parse(BOTH), BOTH_URL, HOST, c, at, DEFAULT_SETTINGS)
+    const second = await runPassiveTier(parse(BOTH), BOTH_URL, HOST, c, at, tableOff)
+    expect(second!.fromCache).toBe(true)
+    expect(second!.verdict.claims.manufactured?.country.code).toBe('CA')
+  })
+})
+
 describe('source toggles apply to cached verdicts too', () => {
   it('drops a source switched off after the verdict was cached', async () => {
     const c = cache()

@@ -1,0 +1,13 @@
+{
+  "url": "https://www.amazon.com/dp/B007GE75HY",
+  "capturedAt": "2026-12-18",
+  "read": {
+    "label": null,
+    "rawText": null
+  },
+  "expect": {
+    "fields": [],
+    "claims": {}
+  },
+  "note": "No origin field on the rendered page. Drafted 2026-12-18 from the rendered page (Playwright, signed out, search \"kids building blocks\"); awaiting Mike's check against the page."
+}

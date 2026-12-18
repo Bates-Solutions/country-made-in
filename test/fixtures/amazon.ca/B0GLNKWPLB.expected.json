@@ -1,0 +1,26 @@
+{
+  "url": "https://www.amazon.ca/dp/B0GLNKWPLB",
+  "capturedAt": "2026-12-18",
+  "read": {
+    "label": "country-of-origin",
+    "rawText": "Hong Kong"
+  },
+  "expect": {
+    "fields": [
+      {
+        "label": "country-of-origin",
+        "rawText": "Hong Kong",
+        "kind": "manufactured",
+        "confidence": "high"
+      }
+    ],
+    "claims": {
+      "manufactured": {
+        "country": "HK",
+        "confidence": "high",
+        "agreement": "single-source"
+      }
+    }
+  },
+  "note": "Shown in both the details table and the detail bullets; counted once. Drafted 2026-12-18 from the rendered page (Playwright, signed out, search \"dog leash\"); awaiting Mike's check against the page."
+}

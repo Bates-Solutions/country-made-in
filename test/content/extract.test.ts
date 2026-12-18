@@ -90,6 +90,29 @@ describe('the fixture corpus', () => {
   }
 })
 
+describe('a field shown in two sections', () => {
+  it('is one field, not two agreeing sources', () => {
+    const html =
+      '<table><tr><th>Country Of Origin</th><td>Germany</td></tr></table>' +
+      '<ul><li><span class="a-text-bold">Country of origin \u200f : \u200e</span><span>Germany</span></li></ul>'
+    const fields = extractOriginFields(parse(html))
+    expect(fields.map((f) => [f.label, f.rawText])).toEqual([['Country Of Origin', 'Germany']])
+  })
+
+  it('reads a hyphenated label and counts it once with the spaced one', () => {
+    const html =
+      '<table><tr><th>country-of-origin</th><td>Hong Kong</td></tr></table>' +
+      '<ul><li><span class="a-text-bold">Country of origin \u200f : \u200e</span><span>Hong Kong</span></li></ul>'
+    expect(extractOriginFields(parse(html)).map((f) => f.label)).toEqual(['country-of-origin'])
+  })
+
+  it('drops the bidi marks and colon from a bullet label', () => {
+    const html =
+      '<ul><li><span class="a-text-bold">Country of origin \u200f : \u200e</span><span>Hong Kong</span></li></ul>'
+    expect(extractOriginFields(parse(html))[0]?.label).toBe('Country of origin')
+  })
+})
+
 describe('label matching', () => {
   it('matches the form that breaks the prior art', () => {
     expect(matchOriginLabel('Country/Region of Origin')?.kind).toBe('manufactured')
