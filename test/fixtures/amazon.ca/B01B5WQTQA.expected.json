@@ -1,0 +1,13 @@
+{
+  "url": "https://www.amazon.ca/dp/B01B5WQTQA",
+  "capturedAt": "2026-12-18",
+  "read": {
+    "label": null,
+    "rawText": null
+  },
+  "expect": {
+    "fields": [],
+    "claims": {}
+  },
+  "note": "No origin field on the rendered page. Drafted 2026-12-18 from the rendered page (Playwright, signed out, search \"maple syrup\"); awaiting Mike's check against the page."
+}

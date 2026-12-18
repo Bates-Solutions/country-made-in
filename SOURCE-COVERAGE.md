@@ -11,20 +11,33 @@ nobody wrote down why it lost.
 > `CLAUDE.md`). A record whose purpose is to stop a decision being re-litigated is no use
 > on one machine.
 
-## Status: the gate has not been run
+## Status: corpus ready, no source measured yet
 
-The corpus is **1 product**. The measurement needs roughly 30 before a hit rate means
-anything, so **no source has passed the gate and no adapter has been written**.
+The corpus is **31 products** across five marketplaces (amazon.com, .ca, .co.uk, .de,
+.fr), enough for the gate to run. No candidate has a probe wired in yet, so **no source
+has passed the gate and no adapter has been written**.
 
 ```
 $ node --experimental-strip-types scripts/spike/measure-source-coverage.mjs
-Corpus: 1 product(s) across 1 marketplace(s)
-  amazon.ca/B09ZP3WS5G — China
-Gate NOT runnable: 1 products, 30 is the minimum
+Corpus: 31 product(s) across 5 marketplace(s)
 ```
 
-`src/shared/deep/registry.ts` is therefore empty, and a test asserts it stays that way.
-Everything around it — permissions, orchestration, streaming, merging — is built and
+What the corpus already shows about Amazon itself:
+
+| | Products | States an origin the extractor reads |
+| --- | --- | --- |
+| amazon.com | 15 | 0 (one shows "Region of Origin: USA" on Italian coffee) |
+| amazon.ca | 6 | 4 |
+| amazon.co.uk | 5 | 3 (plus "Region of Origin: Yorkshire" on tea) |
+| amazon.de | 3 | 2 |
+| amazon.fr | 2 | 2 |
+
+So the deep search matters most on amazon.com, which is also where `correct` cannot be
+scored: a product with no stated origin has no ground truth. The gate has to report
+`found` and `stated` for those separately from `correct` on the 11 that do state one.
+
+`src/shared/deep/registry.ts` is therefore still empty, and a test asserts it stays that
+way. Everything around it (permissions, orchestration, streaming, merging) is built and
 tested, so an adapter that passes the gate is a small addition rather than a new
 subsystem.
 

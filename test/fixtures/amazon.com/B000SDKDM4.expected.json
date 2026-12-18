@@ -1,0 +1,13 @@
+{
+  "url": "https://www.amazon.com/dp/B000SDKDM4",
+  "capturedAt": "2026-12-18",
+  "read": {
+    "label": "Region of Origin",
+    "rawText": "USA"
+  },
+  "expect": {
+    "fields": [],
+    "claims": {}
+  },
+  "note": "'Region of Origin: USA' is shown but is not an origin label the extractor reads. Drafted 2026-12-18 from the rendered page (Playwright, signed out, search \"whole bean coffee\"); awaiting Mike's check against the page."
+}

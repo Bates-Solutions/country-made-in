@@ -1,0 +1,26 @@
+{
+  "url": "https://www.amazon.ca/dp/B07B8W2KHZ",
+  "capturedAt": "2026-12-18",
+  "read": {
+    "label": "Country Of Origin",
+    "rawText": "China"
+  },
+  "expect": {
+    "fields": [
+      {
+        "label": "Country Of Origin",
+        "rawText": "China",
+        "kind": "manufactured",
+        "confidence": "high"
+      }
+    ],
+    "claims": {
+      "manufactured": {
+        "country": "CN",
+        "confidence": "high",
+        "agreement": "single-source"
+      }
+    }
+  },
+  "note": "Drafted 2026-12-18 from the rendered page (Playwright, signed out, search \"smart plug\"); awaiting Mike's check against the page."
+}

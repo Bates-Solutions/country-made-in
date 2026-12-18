@@ -1,0 +1,13 @@
+{
+  "url": "https://www.amazon.co.uk/dp/B07JXK2C7V",
+  "capturedAt": "2026-12-18",
+  "read": {
+    "label": "Region of Origin",
+    "rawText": "Yorkshire"
+  },
+  "expect": {
+    "fields": [],
+    "claims": {}
+  },
+  "note": "'Region of Origin: Yorkshire' is shown but is not an origin label the extractor reads. Drafted 2026-12-18 from the rendered page (Playwright, signed out, search \"tea bags\"); awaiting Mike's check against the page."
+}

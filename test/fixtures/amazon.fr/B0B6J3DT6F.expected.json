@@ -1,0 +1,26 @@
+{
+  "url": "https://www.amazon.fr/dp/B0B6J3DT6F",
+  "capturedAt": "2026-12-18",
+  "read": {
+    "label": "Country of Origin",
+    "rawText": "China"
+  },
+  "expect": {
+    "fields": [
+      {
+        "label": "Country of Origin",
+        "rawText": "China",
+        "kind": "manufactured",
+        "confidence": "high"
+      }
+    ],
+    "claims": {
+      "manufactured": {
+        "country": "CN",
+        "confidence": "high",
+        "agreement": "single-source"
+      }
+    }
+  },
+  "note": "Drafted 2026-12-18 from the rendered page (Playwright, signed out, search \"chargeur usb\"); awaiting Mike's check against the page."
+}
