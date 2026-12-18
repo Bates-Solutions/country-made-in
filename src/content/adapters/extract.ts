@@ -1,4 +1,4 @@
-import { matchOriginLabel } from './labels'
+import { matchOriginLabel, normaliseLabel } from './labels'
 import type { OriginSourceId } from '../../shared/sources'
 import { rowCells, sectionOf, text } from './dom'
 import type { ClaimKind, Confidence } from '../../shared/origin'
@@ -16,6 +16,18 @@ export interface OriginField {
   sectionId: string | null
   kind: ClaimKind
   confidence: Confidence
+}
+
+/**
+ * The label as the page shows it: same words and case, without the invisible bidi marks
+ * and the trailing colon Amazon puts around detail-bullet labels. Left in, they make the
+ * bullet copy of a field look different from the table copy of the same field.
+ */
+function shownLabel(label: string): string {
+  return label
+    .replace(/[\u200e\u200f\u202a-\u202e]/g, '')
+    .replace(/\s*[:\uff1a]\s*$/, '')
+    .trim()
 }
 
 /**
@@ -41,7 +53,7 @@ function fromTableRows(root: ParentNode): OriginField[] {
     if (!rawText) continue
 
     found.push({
-      label: text(cells.label),
+      label: shownLabel(text(cells.label)),
       rawText,
       sourceId: 'amazon-detail-table',
       sectionId: sectionOf(row),
@@ -79,7 +91,7 @@ function fromDetailBullets(root: ParentNode): OriginField[] {
           : whole.slice(at === -1 ? label.length : at + label.length).replace(/^\s*[:：]?\s*/, '')
         if (value) {
           found.push({
-            label,
+            label: shownLabel(label),
             rawText: value,
             sourceId: 'amazon-detail-bullets',
             sectionId: sectionOf(item),
@@ -99,7 +111,7 @@ function fromDetailBullets(root: ParentNode): OriginField[] {
     const value = whole.slice(split + 1).trim()
     if (value) {
       found.push({
-        label,
+        label: shownLabel(label),
         rawText: value,
         sourceId: 'amazon-detail-bullets',
         sectionId: sectionOf(item),
@@ -121,7 +133,7 @@ function fromDefinitionLists(root: ParentNode): OriginField[] {
     const rawText = text(value)
     if (rawText) {
       found.push({
-        label: text(term),
+        label: shownLabel(text(term)),
         rawText,
         sourceId: 'amazon-definition-list',
         sectionId: sectionOf(term),
@@ -145,10 +157,12 @@ function fromDefinitionLists(root: ParentNode): OriginField[] {
 export function extractOriginFields(root: ParentNode): OriginField[] {
   const all = [...fromTableRows(root), ...fromDetailBullets(root), ...fromDefinitionLists(root)]
 
-  // The same field often appears in two sections of an Amazon page.
+  // The same field often appears in two sections of an Amazon page, written slightly
+  // differently in each ("Country Of Origin" in the table, "Country of origin :" in the
+  // bullets). Counting both would turn one statement into two agreeing sources.
   const seen = new Set<string>()
   return all.filter((field) => {
-    const key = `${field.kind}|${field.label.toLowerCase()}|${field.rawText.toLowerCase()}`
+    const key = `${field.kind}|${normaliseLabel(field.label)}|${field.rawText.toLowerCase().trim()}`
     if (seen.has(key)) return false
     seen.add(key)
     return true
