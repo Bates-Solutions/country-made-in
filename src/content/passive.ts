@@ -1,6 +1,7 @@
 import { extractOriginFields } from './adapters/extract'
 import { extractIdentity } from './adapters/identity'
 import { aggregate, resolveOrigin } from '../shared/origin'
+import { ORIGIN_SOURCES } from '../shared/sources'
 import { marketplaceFromHostname } from '../shared/marketplaces'
 import { isSourceEnabled } from '../shared/settings'
 import type { OriginCache } from '../shared/cache'
@@ -98,7 +99,12 @@ export async function runPassiveTier(
   }
 
   // A source the user has switched off contributes nothing — not weaker evidence, none.
-  const enabled = (item: Evidence) => !settings || isSourceEnabled(settings, item.sourceId)
+  const sourceOn = (sourceId: string) => !settings || isSourceEnabled(settings, sourceId)
+  const enabled = (item: Evidence) => sourceOn(item.sourceId)
+
+  const at = now().toISOString()
+  const readPage = () =>
+    extractOriginFields(doc, sourceOn).map((field) => fieldToEvidence(field, url, at))
 
   const cached = await cache.get(productKey)
   if (cached) {
@@ -106,17 +112,19 @@ export async function runPassiveTier(
     // switched a source off would otherwise keep supplying it for up to thirty days,
     // while the options page says the setting removes it from every verdict.
     const kept = cached.evidence.filter(enabled)
-    const verdict =
-      kept.length === cached.evidence.length
-        ? cached
-        : aggregate({ productKey, evidence: kept, searchedDeep: cached.searchedDeep })
+    if (kept.length === cached.evidence.length)
+      return { productKey, verdict: cached, fromCache: true }
+
+    // The stored page evidence was deduped with every source on, so a field the switched-off
+    // source won may also be on the page under a source that is still on. Re-read the page
+    // for those and keep the rest of the stored evidence as it is.
+    const pageSources = new Set<string>(ORIGIN_SOURCES)
+    const evidence = [...readPage(), ...kept.filter((item) => !pageSources.has(item.sourceId))]
+    const verdict = aggregate({ productKey, evidence, searchedDeep: cached.searchedDeep })
     return { productKey, verdict, fromCache: true }
   }
 
-  const at = now().toISOString()
-  const evidence = extractOriginFields(doc)
-    .map((field) => fieldToEvidence(field, url, at))
-    .filter(enabled)
+  const evidence = readPage()
   const verdict = aggregate({ productKey, evidence, searchedDeep: false })
 
   // A page with no origin field is cached on the shorter miss TTL — otherwise the most

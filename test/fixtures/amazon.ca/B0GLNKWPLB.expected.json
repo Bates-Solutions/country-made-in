@@ -8,7 +8,7 @@
   "expect": {
     "fields": [
       {
-        "label": "Country of origin",
+        "label": "country-of-origin",
         "rawText": "Hong Kong",
         "kind": "manufactured",
         "confidence": "high"
@@ -22,5 +22,5 @@
       }
     }
   },
-  "note": "'country-of-origin: Hong Kong' is shown but is not an origin label the extractor reads. Drafted 2026-12-18 from the rendered page (Playwright, signed out, search \"dog leash\"); awaiting Mike's check against the page."
+  "note": "Shown in both the details table and the detail bullets; counted once. Drafted 2026-12-18 from the rendered page (Playwright, signed out, search \"dog leash\"); awaiting Mike's check against the page."
 }

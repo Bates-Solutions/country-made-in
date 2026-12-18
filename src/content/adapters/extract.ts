@@ -6,7 +6,7 @@ import type { ClaimKind, Confidence } from '../../shared/origin'
 export type { OriginSourceId }
 
 export interface OriginField {
-  /** The label exactly as the page wrote it. */
+  /** The label as the page shows it, without invisible bidi marks or a trailing colon. */
   label: string
   /** The value text, verbatim — handed to `resolveOrigin` untouched. */
   rawText: string
@@ -154,8 +154,17 @@ function fromDefinitionLists(root: ParentNode): OriginField[] {
  * Returns an empty array when the page states no origin — which is the most common case,
  * and the one where a guess does the most damage.
  */
-export function extractOriginFields(root: ParentNode): OriginField[] {
-  const all = [...fromTableRows(root), ...fromDetailBullets(root), ...fromDefinitionLists(root)]
+export function extractOriginFields(
+  root: ParentNode,
+  include: (sourceId: OriginSourceId) => boolean = () => true
+): OriginField[] {
+  // Sources the user switched off are dropped before deduping, not after. Otherwise the
+  // copy a switched-off source won the dedupe with would take the surviving copy with it.
+  const all = [
+    ...fromTableRows(root),
+    ...fromDetailBullets(root),
+    ...fromDefinitionLists(root),
+  ].filter((field) => include(field.sourceId))
 
   // The same field often appears in two sections of an Amazon page, written slightly
   // differently in each ("Country Of Origin" in the table, "Country of origin :" in the

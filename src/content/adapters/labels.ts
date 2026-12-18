@@ -84,7 +84,8 @@ for (const spec of ORIGIN_LABELS) {
  * Exported because identity extraction reads the same labels from the same tables.
  */
 export function normaliseLabel(label: string): string {
-  return foldToText(label).replace(/\s*[:\uff1a]\s*$/, '')
+  // Hyphens read as spaces: Amazon writes the same table label as `country-of-origin`.
+  return foldToText(label.replace(/[-\u2010]/g, ' ')).replace(/\s*[:\uff1a]\s*$/, '')
 }
 
 /**

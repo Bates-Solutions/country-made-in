@@ -99,6 +99,13 @@ describe('a field shown in two sections', () => {
     expect(fields.map((f) => [f.label, f.rawText])).toEqual([['Country Of Origin', 'Germany']])
   })
 
+  it('reads a hyphenated label and counts it once with the spaced one', () => {
+    const html =
+      '<table><tr><th>country-of-origin</th><td>Hong Kong</td></tr></table>' +
+      '<ul><li><span class="a-text-bold">Country of origin \u200f : \u200e</span><span>Hong Kong</span></li></ul>'
+    expect(extractOriginFields(parse(html)).map((f) => f.label)).toEqual(['country-of-origin'])
+  })
+
   it('drops the bidi marks and colon from a bullet label', () => {
     const html =
       '<ul><li><span class="a-text-bold">Country of origin \u200f : \u200e</span><span>Hong Kong</span></li></ul>'

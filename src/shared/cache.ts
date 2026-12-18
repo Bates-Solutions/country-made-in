@@ -8,7 +8,7 @@ import type { OriginVerdict, ProductKey } from './origin'
  * written under a different version are discarded on read: a parser fix that cannot
  * invalidate its own bad cached output has only shipped half a fix.
  */
-export const CACHE_VERSION = 1
+export const CACHE_VERSION = 2
 
 /** 30 days for a hit. */
 export const TTL_HIT_MS = 30 * 24 * 60 * 60 * 1000

@@ -22,5 +22,5 @@
       }
     }
   },
-  "note": "'Country of origin: Germany' is shown but is not an origin label the extractor reads. Drafted 2026-12-18 from the rendered page (Playwright, signed out, search \"zahnbürste\"); awaiting Mike's check against the page."
+  "note": "Shown in both the details table and the detail bullets; counted once. Drafted 2026-12-18 from the rendered page (Playwright, signed out, search \"zahnbürste\"); awaiting Mike's check against the page."
 }
