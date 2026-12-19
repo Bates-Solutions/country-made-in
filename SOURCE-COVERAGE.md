@@ -11,12 +11,14 @@ nobody wrote down why it lost.
 > `.gitignore`). A record whose purpose is to stop a decision being re-litigated is no use
 > on one machine.
 
-## Status: two candidates measured, neither fills the gap
+## Status: one candidate passes for amazon.com: the same product on amazon.ca
 
 The corpus is **31 products** across five marketplaces (amazon.com, .ca, .co.uk, .de,
 .fr). Two candidates have probes wired in, FCC and Wikidata (measured 2026-12-19, see
-[Results](#results-2026-12-19)). **Neither says where a product was made**, so neither
-passes as a `manufactured` source, and no adapter has been written.
+[Results](#results-2026-12-19)). **Neither says where a product was made.** The same
+product's page on amazon.ca does, for 8 of the 15 amazon.com products: see
+[the cross-store measurement](#the-same-product-on-amazons-other-stores-the-best-lead-for-amazoncom).
+No adapter has been written yet.
 
 ```
 $ node scripts/spike/measure-source-coverage.mjs            # live, caches responses
@@ -147,13 +149,39 @@ and it is already on the page; using it would mean opening the side sheet (or it
 request) and recognising Chinese place names. Worth revisiting for the EU marketplaces,
 not for the US one.
 
-### What this means for amazon.com
+### The same product on Amazon's other stores: the best lead for amazon.com
 
-Both free structured sources answer "whose brand is it", not "where was it made", and
-Amazon's own address blocks are absent from amazon.com. The
-remaining `manufactured` candidates are other retailers keyed on GTIN (17 of 31 products
-have a valid one) and brands' own sites. Both mean parsing HTML, with the costs noted
-above.
+Measured 2026-12-19: each of the 15 amazon.com products opened under the same ASIN on
+amazon.ca, .co.uk, .de and .fr (signed out, visible browser, no robot check), and run
+through the extension's own extractor. A hit counts only where the other store's page is
+the same product: the GTIN matches, or the model number where a page has no GTIN. Every
+listing found passed that check, including one .de page carrying another seller's title
+on the same DeWalt barcode.
+
+| | Products (of 15) |
+| --- | ---: |
+| Listed on at least one other store | 11 |
+| Another store states an origin | 8 |
+| ...with a "Country of Origin" row | 5 |
+| ...only via "Country of Publication" (low confidence, see `labels.ts`) | 3 |
+| Stores disagree | 2 |
+
+- **amazon.ca does nearly all the work.** 8 of 8 hits are on .ca; the EU stores add an
+  origin for only 2 products, and for one of those they contradict .ca.
+- **Disagreements are real.** Mega Bloks: Canada on .ca, Mexico on .co.uk, .de and .fr.
+  Owala: China on .ca (Country of Publication), USA on the three EU stores (Country of
+  Origin). The aggregator's `disputed` state exists for this; it must not pick one.
+- **No-name goods were not the easy wins.** Of the three Chinese no-name sellers in the
+  .com sample, two are on no other store and one is on all four with no origin on any.
+  The hits are mostly established brands (Lavazza, DeWalt, Craftsman, Amazon Basics,
+  Anker, Lodge, Owala, Mega Bloks), whose catalogue entries are shared across stores.
+- Verdict: **passes as a `manufactured` source for amazon.com, starting with .ca only.**
+  8 of 15 is the first number in this file that moves the US store. Each lookup is one
+  extra page request to amazon.ca from the user's browser, same-product checked by GTIN
+  or model before any field is used, and the evidence must say which store it came from.
+  Open questions before an adapter: whether amazon.ca answers an extension's background
+  fetch the way it answers a browser tab, how hard to cache (by GTIN, across stores), and
+  the host permission it needs (`https://www.amazon.ca/*`, nothing wider).
 
 ## Candidates
 
@@ -162,6 +190,7 @@ From plan 05-04, ordered by how close each gets to actual manufacture.
 | Source | Yields | Claim kind | Status |
 | ------ | ------ | ---------- | ------ |
 | FCC ID database | Grantee, often the manufacturing address | `manufactured` | Rejected 2026-12-19: grants refuse scripts; the open grantee register gives the filer's country, and name matching found the wrong company 3 of 7 times |
+| Same ASIN on other Amazon stores | Their stated origin, same product checked by GTIN or model | `manufactured` | Passes 2026-12-19: 8 of 15 amazon.com products, all via amazon.ca; 2 disputed |
 | Other retailers (B&H, Walmart, Target, Home Depot) | Their own stated origin, keyed on GTIN | `manufactured` | Not measured — see note |
 | Brand's own site / spec sheets | Stated origin | `manufactured` / `brand-origin` | Not measured |
 | Wikidata | Brand → parent company → HQ country | `brand-origin` | Measured 2026-12-19: 12/31 stated, brand-origin only; no adapter until a "brand based in" line is wanted |
