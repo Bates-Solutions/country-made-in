@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { withPropertyFallbacks } from '../../src/content/ui-host'
+import { uiStyles, withPropertyFallbacks } from '../../src/content/ui-host'
 
 describe('withPropertyFallbacks', () => {
   it('restates each @property initial value in the base layer', () => {
@@ -16,5 +16,14 @@ describe('withPropertyFallbacks', () => {
   it('skips properties with no initial value', () => {
     const out = withPropertyFallbacks('@property --tw-shadow-color{syntax:"*";inherits:false}')
     expect(out).not.toContain('@layer base')
+  })
+
+  it('is applied to the compiled stylesheet the shadow roots adopt', () => {
+    // The real Tailwind output, so a Tailwind upgrade that changes how it emits
+    // @property, or a ui-host that adopts the raw sheet, fails here.
+    expect(uiStyles).toMatch(/@property --tw-border-style/)
+    const fallback = /@layer base\{\*,::before,::after,::backdrop\{([^}]*)\}\}/.exec(uiStyles)
+    expect(fallback?.[1]).toContain('--tw-border-style:solid')
+    expect(fallback?.[1]).toMatch(/--tw-shadow:0 0 #0000/)
   })
 })

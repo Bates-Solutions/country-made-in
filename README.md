@@ -120,7 +120,9 @@ Contributions are welcome. See
 
 [MIT](LICENSE).
 
-Flag images come from [flag-icons](https://github.com/lipis/flag-icons) (MIT).
+Flag images come from [flag-icons](https://github.com/lipis/flag-icons) (MIT). The licence texts
+of everything bundled ship in the extension as
+[`THIRD_PARTY_NOTICES.txt`](public/THIRD_PARTY_NOTICES.txt).
 
 This is an independent implementation. It is not affiliated with, endorsed by, or connected to
 Amazon, and it is not derived from any other origin-checking extension.

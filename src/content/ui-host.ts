@@ -18,7 +18,8 @@ export function withPropertyFallbacks(css: string): string {
   return `${css}\n@layer base{*,::before,::after,::backdrop{${declarations.join(';')}}}`
 }
 
-const uiStyles = withPropertyFallbacks(rawStyles)
+/** The stylesheet every shadow root adopts. Exported for tests. */
+export const uiStyles = withPropertyFallbacks(rawStyles)
 
 /**
  * One stylesheet object, adopted by every shadow root.
