@@ -134,7 +134,8 @@ describe('the badge shows what it should', () => {
       () =>
         void mountBadge(document.getElementById('productTitle')!, badgeState(verdict()), verdict())
     )
-    expect(badgeText()).toContain(`${CN.flag} China`)
+    expect(badgeText()).toContain('China')
+    expect(badgeHost()!.shadowRoot!.querySelector('[data-flag="CN"]')).not.toBeNull()
   })
 
   it('shows no flag on a low-confidence claim', () => {
@@ -142,7 +143,7 @@ describe('the badge shows what it should', () => {
     act(() => void mountBadge(document.getElementById('productTitle')!, badgeState(weak), weak))
     const text = badgeText()
     expect(text).toContain('Origin unknown')
-    expect(text).not.toContain(CN.flag)
+    expect(badgeHost()!.shadowRoot!.querySelector('[data-flag]')).toBeNull()
   })
 
   it('marks a dispute', () => {

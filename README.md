@@ -120,6 +120,8 @@ Contributions are welcome. See
 
 [MIT](LICENSE).
 
+Flag images come from [flag-icons](https://github.com/lipis/flag-icons) (MIT).
+
 This is an independent implementation. It is not affiliated with, endorsed by, or connected to
 Amazon, and it is not derived from any other origin-checking extension.
 

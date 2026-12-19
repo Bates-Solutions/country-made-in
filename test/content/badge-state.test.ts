@@ -143,9 +143,9 @@ describe('no verdict at all', () => {
 })
 
 describe('labels', () => {
-  it('carries the flag and country when known', () => {
+  it('carries the country when known', () => {
     const state = badgeState(verdict({ manufactured: claim() }))
-    expect(badgeLabel(state)).toBe(`${CN.flag} China`)
+    expect(badgeLabel(state)).toBe('China')
     expect(badgeDetail(state)).toBe('Made in — high confidence')
   })
 
