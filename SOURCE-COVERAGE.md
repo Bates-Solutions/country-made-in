@@ -11,15 +11,16 @@ nobody wrote down why it lost.
 > `.gitignore`). A record whose purpose is to stop a decision being re-litigated is no use
 > on one machine.
 
-## Status: corpus ready, no source measured yet
+## Status: two candidates measured, neither fills the gap
 
 The corpus is **31 products** across five marketplaces (amazon.com, .ca, .co.uk, .de,
-.fr), enough for the gate to run. No candidate has a probe wired in yet, so **no source
-has passed the gate and no adapter has been written**.
+.fr). Two candidates have probes wired in, FCC and Wikidata (measured 2026-12-19, see
+[Results](#results-2026-12-19)). **Neither says where a product was made**, so neither
+passes as a `manufactured` source, and no adapter has been written.
 
 ```
-$ node --experimental-strip-types scripts/spike/measure-source-coverage.mjs
-Corpus: 31 product(s) across 5 marketplace(s)
+$ node scripts/spike/measure-source-coverage.mjs            # live, caches responses
+$ node scripts/spike/measure-source-coverage.mjs --offline  # cache only
 ```
 
 What the corpus already shows about Amazon itself:
@@ -55,16 +56,75 @@ For each product and each candidate source:
 worse than no source, because it manufactures confidence — which is the failure this
 whole project exists to correct.
 
+## Results (2026-12-19)
+
+Seeds are what the extension itself would send: brand, manufacturer and model from the
+page, read by the real identity extractor (`src/content/adapters/identity.ts`). 27 of 31
+products have a model number as well as a brand or manufacturer; all 31 have a name.
+"Agrees with page" is scored only on products whose page states an origin, against
+drafted answers not yet checked by hand.
+
+| Source | Found | Stated a country | Agrees with page | Claim kind it can support |
+| ------ | ----: | ---------------: | ---------------: | ------------------------- |
+| FCC ID grants (apps.fcc.gov) | — | — | — | Not measurable: refuses scripts |
+| FCC grantee register | 11/31 | 7/31 | 1/2 | `brand-origin` at most |
+| Wikidata | 15/31 | 12/31 | 2/5 | `brand-origin` |
+
+On amazon.com, where the page never states an origin, FCC stated 4 of 15 and Wikidata 5
+of 15. None of those can be scored, and all are a company's country, not a factory's.
+
+### FCC: fails the gate
+
+- **The grant records are closed to us.** FCC IDs, products and factory addresses live
+  on apps.fcc.gov, which returns an edge "Access Denied" (HTTP 403) to a script,
+  `robots.txt` included. That is a control aimed at clients like this one, so it is
+  respected, not worked around. The unofficial JSON endpoint other tools wrap
+  (`apps.fcc.gov/OETLabServices`) returns the same 403.
+- **What is open answers a different question.** The FCC's open-data grantee register
+  (opendata.fcc.gov, dataset `3b3k-34jp`, 50,153 companies) gives each filing company's
+  registered country: the filer's office, not the factory. Its newest entry is dated
+  2021-03-22.
+- **Name matching picks the wrong company.** With only a name to go on, "Lodge" (cast
+  iron) matched Lodge Electronics and "Brooks" (running shoes) matched Brooks
+  Automation: 3 of the 7 stated answers are a different company. Big brands file under
+  several entities in different countries (Mattel: US and Hong Kong; TP-Link: Hong Kong
+  and China), which the probe reports as a conflict rather than a country.
+- Verdict: **rejected.** Reconsider only if the FCC opens the grant records to scripts,
+  and then key on the FCC ID printed on the product, not the brand name.
+
+### Wikidata: passes only as a labelled brand-origin line
+
+- Every entity it matched was the right company: matching requires the name to be the
+  entity's label or alias exactly, and the entity to look like a company or brand. The
+  cost is recall: "Lodge" (labelled "Lodge Cast Iron"), "Anker" ("Anker Innovations") and
+  "Brooks" ("Brooks Running") were missed.
+- What it states is where the brand is based, including a parent's country where the
+  brand has none of its own (Amazon Basics → Amazon, US). That differs from where the
+  product was made in 3 of the 5 scorable cases: Russell Hobbs (GB, made in CN), Amazon
+  Basics (US, made in CN), Oral-B (US via Procter & Gamble, made in DE).
+- Verdict: **does not fill the amazon.com gap.** It could support a separate, clearly
+  labelled "brand based in" line, never the "made in" badge. Whether that line is worth
+  having is a product decision, not a coverage one.
+- Free, keyless, and its policy asks only for a descriptive User-Agent, which the spike
+  sends.
+
+### What this means for amazon.com
+
+Both free structured sources answer "whose brand is it", not "where was it made". The
+remaining `manufactured` candidates are other retailers keyed on GTIN (17 of 31 products
+have a valid one) and brands' own sites. Both mean parsing HTML, with the costs noted
+above.
+
 ## Candidates
 
-From plan 05-04, ordered by how close each gets to actual manufacture. **None measured.**
+From plan 05-04, ordered by how close each gets to actual manufacture.
 
 | Source | Yields | Claim kind | Status |
 | ------ | ------ | ---------- | ------ |
-| FCC ID database | Grantee, often the manufacturing address | `manufactured` | Not measured |
+| FCC ID database | Grantee, often the manufacturing address | `manufactured` | Rejected 2026-12-19: grants refuse scripts; the open grantee register gives the filer's country, and name matching found the wrong company 3 of 7 times |
 | Other retailers (B&H, Walmart, Target, Home Depot) | Their own stated origin, keyed on GTIN | `manufactured` | Not measured — see note |
 | Brand's own site / spec sheets | Stated origin | `manufactured` / `brand-origin` | Not measured |
-| Wikidata | Brand → parent company → HQ country | `brand-origin` | Not measured |
+| Wikidata | Brand → parent company → HQ country | `brand-origin` | Measured 2026-12-19: 12/31 stated, brand-origin only; no adapter until a "brand based in" line is wanted |
 | FDA establishment registration | Registered manufacturing sites | `manufactured` | Not measured |
 | GS1 barcode prefix | Country that **registered the barcode** | `brand-origin` at most | Not measured |
 | Customs / bills of lading | Actual shipments and their export country | `shipped-from` | Deferred to plan 06 — commercial, key-gated |
