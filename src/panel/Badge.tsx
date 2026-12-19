@@ -1,5 +1,6 @@
 import { badgeDetail, badgeLabel } from '../content/badge-state'
 import type { BadgeState } from '../content/badge-state'
+import { Flag } from './Flag'
 
 const TONE: Record<BadgeState['kind'], string> = {
   known: 'border-emerald-300 bg-emerald-50 text-emerald-900',
@@ -23,8 +24,11 @@ export function Badge({ state, onOpen }: BadgeProps) {
       onClick={onOpen}
       title={detail}
       aria-label={`${label}. ${detail}. Open origin details.`}
-      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${TONE[state.kind]}`}
+      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium ${TONE[state.kind]}`}
     >
+      {(state.kind === 'known' || state.kind === 'disputed') && (
+        <Flag code={state.country.code} className="text-base" />
+      )}
       <span>{label}</span>
       <span aria-hidden="true" className="opacity-60">
         ⓘ

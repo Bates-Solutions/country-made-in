@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 
 /**
  * Separate from vite.config.ts on purpose: that config runs `crx({ manifest })`, which
@@ -9,9 +10,11 @@ import react from '@vitejs/plugin-react'
  * running without a DOM. UI tests opt in with a `@vitest-environment jsdom` docblock.
  */
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   test: {
     environment: 'node',
     setupFiles: ['./test/setup.ts'],
+    // Vitest stubs CSS imports as empty strings unless told to process them.
+    css: { include: [/\/src\/styles\/.*\.css/] },
   },
 })

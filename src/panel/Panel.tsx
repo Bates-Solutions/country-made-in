@@ -1,5 +1,6 @@
 import { badgeDetail, badgeState } from '../content/badge-state'
 import type { Claim, ClaimKind, Evidence, OriginVerdict } from '../shared/origin'
+import { Flag } from './Flag'
 
 const KIND_LABEL: Record<ClaimKind, string> = {
   manufactured: 'Made in',
@@ -38,14 +39,14 @@ function ClaimRow({ kind, claim }: { kind: ClaimKind; claim: Claim }) {
       <span className="text-slate-600">{KIND_LABEL[kind]}</span>
       <span className="text-right">
         <span className="font-medium text-slate-900">
-          {claim.country.flag} {claim.country.name}
+          <Flag code={claim.country.code} /> {claim.country.name}
         </span>
         <span className="block text-xs text-slate-500">
           {claim.confidence} confidence · {claim.agreement}
         </span>
         {claim.alternatives.length > 0 && (
           <span className="block text-xs text-amber-700">
-            also claimed: {claim.alternatives.map((c) => `${c.flag} ${c.name}`).join(', ')}
+            also claimed: {claim.alternatives.map((c) => c.name).join(', ')}
           </span>
         )}
       </span>
@@ -69,8 +70,14 @@ function EvidenceRow({ item }: { item: Evidence }) {
       )}
       <div className="mt-0.5 flex items-baseline justify-between gap-2 text-slate-500">
         <span>
-          {item.country ? `${item.country.flag} ${item.country.name}` : 'no country read'} ·{' '}
-          {KIND_LABEL[item.kind]} · {item.confidence}
+          {item.country ? (
+            <>
+              <Flag code={item.country.code} /> {item.country.name}
+            </>
+          ) : (
+            'no country read'
+          )}{' '}
+          · {KIND_LABEL[item.kind]} · {item.confidence}
         </span>
         {href && (
           <a

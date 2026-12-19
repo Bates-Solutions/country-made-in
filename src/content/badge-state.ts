@@ -55,13 +55,13 @@ export function badgeState(verdict: OriginVerdict | null): BadgeState {
   return { kind: 'known', claim, country: claim.country }
 }
 
-/** Short label for the badge itself. */
+/** Short label for the badge itself. The flag is drawn beside it by `Badge`, not in the text. */
 export function badgeLabel(state: BadgeState): string {
   switch (state.kind) {
     case 'known':
-      return `${state.country.flag} ${state.country.name}`
+      return state.country.name
     case 'disputed':
-      return `${state.country.flag} ${state.country.name} — disputed`
+      return `${state.country.name} — disputed`
     case 'searching':
       return 'Searching…'
     case 'unknown':

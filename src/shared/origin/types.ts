@@ -34,7 +34,10 @@ export type Alpha2 = `${Letter}${Letter}`
 export interface Country {
   code: Alpha2
   name: string
-  /** Emoji derived from the alpha-2 code — no flag assets, and no third-party image host. */
+  /**
+   * Emoji derived from the alpha-2 code. Not used for display: Windows draws it as two
+   * letters. The UI draws bundled SVGs instead (`src/panel/Flag.tsx`).
+   */
   flag: string
 }
 

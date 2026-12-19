@@ -6,6 +6,15 @@
  */
 :host {
   all: initial;
+}
+
+/*
+ * The host carries an inline `all: initial` (see ui-host.ts) so Amazon's CSS cannot size
+ * it, and an inline style beats any :host rule. Font and colour scheme are therefore set
+ * one level down, on the shadow root's own children: the React mount and anything
+ * portaled beside it. Set on :host they were reset to the browser default (Times).
+ */
+:host > * {
   font-family:
     'Amazon Ember',
     -apple-system,
@@ -16,6 +25,6 @@
   color-scheme: light;
 }
 
-:host([data-theme='dark']) {
+:host([data-theme='dark']) > * {
   color-scheme: dark;
 }
