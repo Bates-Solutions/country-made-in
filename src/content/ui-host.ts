@@ -1,4 +1,24 @@
-import uiStyles from '../styles/ui.css?inline'
+import rawStyles from '../styles/ui.css?inline'
+
+/**
+ * Tailwind v4 gives its internal variables (`--tw-border-style`, `--tw-shadow`, …) their
+ * starting values through `@property` rules, and Chrome ignores `@property` inside a
+ * shadow root. Unset, `border` draws no line and `shadow-lg` no shadow. This restates
+ * each initial value as a plain declaration in the `base` layer, below the utilities
+ * that set the same variables.
+ */
+export function withPropertyFallbacks(css: string): string {
+  const declarations: string[] = []
+  for (const [, name, body] of css.matchAll(/@property\s+(--[\w-]+)\s*\{([^}]*)\}/g)) {
+    const initial = /initial-value\s*:\s*([^;]+?)\s*(?:;|$)/.exec(body!)
+    // No initial value means "guaranteed invalid", which an unset variable already is.
+    if (initial) declarations.push(`${name}:${initial[1]}`)
+  }
+  if (declarations.length === 0) return css
+  return `${css}\n@layer base{*,::before,::after,::backdrop{${declarations.join(';')}}}`
+}
+
+const uiStyles = withPropertyFallbacks(rawStyles)
 
 /**
  * One stylesheet object, adopted by every shadow root.
