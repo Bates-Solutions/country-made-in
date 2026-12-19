@@ -108,9 +108,49 @@ of 15. None of those can be scored, and all are a company's country, not a facto
 - Free, keyless, and its policy asks only for a descriptive User-Agent, which the spike
   sends.
 
+### Amazon's own manufacturer and importer addresses: no help on amazon.com
+
+Measured 2026-12-19. Not a third-party source, so no probe: the question was whether the
+page already carries a usable address when its origin field is empty. Two places hold one:
+
+- **Detail-table rows** ("Manufacturer contact information", importer, packer), which the
+  identity extractor already collects as `addressHints`. Present on 9 of 31 corpus pages.
+- **The EU product-safety (GPSR) side sheet**, "Safety images and contacts" →
+  "Manufacturer information" and "Responsible person". It is outside the sections the
+  capture script keeps, and its contents load only when a tab is clicked, so it is not
+  in the corpus. Checked live, signed out, on all 31 pages: present on the 5 .de and .fr
+  pages, absent on every .com, .ca and .co.uk page.
+
+| | amazon.com | .ca | .co.uk | .de | .fr |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pages with a manufacturer contact block | 1 of 15 (empty) | 5 of 6 (2 hold no address) | 2 of 5 | 3 of 3 | 2 of 2 |
+| Address names a country in words | 0 | 2 | 1 (two countries) | 1 | 0 |
+
+Of the 8 pages with both a contact block and a stated origin, 2 hold no address; the other 6:
+
+- **Right when the seller is the factory.** All three Chinese no-name sellers on .de and .fr
+  list a manufacturer in China and the page says China. But the country is never written
+  out: the field is blank and the address is pinyin ("Shenzhenshi …", "Nanshanqu"), so the
+  extension's resolver finds nothing in any of the five side-sheet addresses. Reading them
+  needs city and province names, which is a gazetteer, not an alias table.
+- **Wrong when the brand is Western.** Russell Hobbs lists offices in Germany and the UK
+  for a kettle made in China; Kasa (TP-Link) lists a Canadian office for a plug made in
+  China. Oral-B's German address matches its German manufacture, but that is the brand's
+  office happening to be in the country of manufacture.
+- **Responsible persons are per seller, not per product.** JBL's side sheet lists ten sellers' entries,
+  including companies unrelated to JBL. They say who answers for the listing in the EU,
+  nothing about origin.
+
+Verdict: **does not fill the amazon.com gap** (one empty address in 15). On EU pages a
+manufacturer address in China is a fair hint of Chinese manufacture for unbranded goods,
+and it is already on the page; using it would mean opening the side sheet (or its data
+request) and recognising Chinese place names. Worth revisiting for the EU marketplaces,
+not for the US one.
+
 ### What this means for amazon.com
 
-Both free structured sources answer "whose brand is it", not "where was it made". The
+Both free structured sources answer "whose brand is it", not "where was it made", and
+Amazon's own address blocks are absent from amazon.com. The
 remaining `manufactured` candidates are other retailers keyed on GTIN (17 of 31 products
 have a valid one) and brands' own sites. Both mean parsing HTML, with the costs noted
 above.
