@@ -5,7 +5,7 @@
   "description": "Shows where a product on Amazon is made, with the evidence behind the answer.",
   "author": "Bates Solutions Inc",
   "homepage_url": "https://mbates.net/projects/country-made-in",
-  "permissions": ["storage"],
+  "permissions": ["storage", "offscreen"],
   "host_permissions": [
     "*://*.amazon.com/*",
     "*://*.amazon.co.uk/*",

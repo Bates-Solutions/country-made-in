@@ -6,12 +6,11 @@ import {
   PANEL_ID,
   closePanel,
   findTitleAnchor,
-  mountBadge,
+  mountBadge as mountRealBadge,
   openPanel,
 } from '../../src/content/inject'
 import { badgeState } from '../../src/content/badge-state'
 import { updatePanel } from '../../src/content/inject'
-import { mountBadge as mount } from '../../src/content/inject'
 import { createRoot } from 'react-dom/client'
 import { Panel } from '../../src/panel/Panel'
 import { countryByCode } from '../../src/shared/origin'
@@ -54,13 +53,30 @@ const shadowText = (id: string): string =>
 
 const badgeText = (): string => badgeHost()?.shadowRoot?.textContent ?? ''
 
+/**
+ * Every React root a test opens, so teardown can unmount it while jsdom still exists.
+ * Left mounted, React's scheduler can run after the environment is gone and fail the
+ * run with "window is not defined", though every test passed.
+ */
+const cleanups: Array<() => void> = []
+
+const mountBadge: typeof mountRealBadge = (...args) => {
+  const mounted = mountRealBadge(...args)
+  if (mounted) cleanups.push(mounted.remove)
+  return mounted
+}
+const mount = mountBadge
+
 beforeEach(() => {
   document.body.innerHTML = '<span id="productTitle">A product</span>'
   vi.spyOn(console, 'warn').mockImplementation(() => {})
 })
 
-afterEach(() => {
-  closePanel()
+afterEach(async () => {
+  await act(async () => {
+    for (const cleanup of cleanups.splice(0)) cleanup()
+    closePanel()
+  })
   document.body.innerHTML = ''
   vi.restoreAllMocks()
 })
@@ -314,8 +330,10 @@ describe('regressions from review of PR #14', () => {
     // The copy has to appear before Chrome's prompt, so it must render with the button.
     const container = document.createElement('div')
     document.body.append(container)
+    const root = createRoot(container)
+    cleanups.push(() => root.unmount())
     act(() => {
-      createRoot(container).render(
+      root.render(
         <Panel
           verdict={verdict()}
           onClose={() => {}}

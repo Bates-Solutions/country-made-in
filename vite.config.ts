@@ -66,5 +66,10 @@ export default defineConfig({
     // Clears stale chunks between builds. Safe only because resolveOutDir has
     // already rejected anything that isn't an existing build output.
     emptyOutDir: true,
+    rollupOptions: {
+      // The offscreen document is opened by the service worker at run time, so nothing
+      // in the manifest points the CRX plugin at it.
+      input: { offscreen: 'src/offscreen/index.html' },
+    },
   },
 })

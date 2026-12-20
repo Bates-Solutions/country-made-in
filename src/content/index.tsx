@@ -19,7 +19,8 @@ const TAG = '[country-made-in]'
 /**
  * Wire the wider search to the panel.
  *
- * Returns `null` when no source is registered — there is nothing to search, and a button
+ * Returns `null` when no registered source applies to this page (amazon.ca, for one, is
+ * searched only from amazon.com) — there is nothing to search, and a button
  * offering a search that cannot happen is worse than no button. It would promise a
  * permission prompt that never appears and answer "checked 0 sources", which reads as a
  * search that found nothing rather than one that never ran.
@@ -27,7 +28,7 @@ const TAG = '[country-made-in]'
 function deepSearchHandler(
   seed: ProductSeed
 ): { onSearchWider: () => void; cancel: () => void } | null {
-  if (SOURCES.length === 0) return null
+  if (!SOURCES.some((source) => source.applies(seed))) return null
 
   let handle: DeepSearchHandle | null = null
   let checked = 0

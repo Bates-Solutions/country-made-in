@@ -10,10 +10,10 @@
  * The options page is the only context with both, which is why plan 05-02's "always
  * allow the wider search" control lives there rather than on the button itself.
  *
- * Nothing is declared in the manifest yet: with an empty source registry there are no
- * origins to ask for, and the minimal declaration for zero origins is none. The origins
- * are added to `optional_host_permissions` when the sources that need them pass the
- * 05-01 coverage gate.
+ * Nothing is declared in `optional_host_permissions` yet: the one registered source,
+ * amazon.ca, is already covered by `host_permissions`, so `hasOrigins` is true without a
+ * prompt. A source that needs a new origin adds it there when it passes the 05-01
+ * coverage gate.
  */
 export interface PermissionApi {
   contains(p: { origins: string[] }): Promise<boolean>
