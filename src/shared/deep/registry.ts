@@ -1,19 +1,24 @@
+import { parseInOffscreen } from './offscreen'
 import type { OriginSource } from './source'
+import { amazonStoreSource, fetchSignedOut } from './sources/amazon-store'
 
 /**
  * The sources the wider search will run.
  *
- * **Deliberately empty.** Plan 05's first story is a gate: measure each candidate's hit
- * rate against the fixture corpus before writing an adapter for it, and record the
- * numbers in `SOURCE-COVERAGE.md` so a rejected source is not re-litigated later.
- * The corpus is not yet large enough to run that measurement, so no adapter has earned
- * its place.
+ * Plan 05's first story is a gate: a source is added here only after its hit rate is
+ * measured against the fixture corpus and recorded in `SOURCE-COVERAGE.md`, so a
+ * rejected source is not re-litigated later.
  *
- * Everything around this — permission handling, orchestration, streaming, merging — is
- * built and tested against fakes, so an adapter that passes the gate is a small addition
- * rather than a new subsystem.
+ * - **amazon.ca** passed on 2026-12-19: the same ASIN on amazon.ca states an origin for
+ *   8 of the 15 amazon.com corpus products, which state none themselves. Its origin is
+ *   already in the manifest's `host_permissions`, so it asks for nothing new.
  *
- * With no sources registered the button asks for no permissions and reports honestly
- * that there was nothing to check.
+ * FCC, Wikidata and the EU stores' address blocks were measured and rejected; see
+ * `SOURCE-COVERAGE.md`.
  */
-export const SOURCES: readonly OriginSource[] = []
+export const SOURCES: readonly OriginSource[] = [
+  amazonStoreSource('amazon.ca', ['amazon.com'], {
+    fetchPage: fetchSignedOut,
+    parsePage: parseInOffscreen,
+  }),
+]
