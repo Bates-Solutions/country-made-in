@@ -24,3 +24,6 @@ key.pem
 # Claude Code files stay local.
 CLAUDE.md
 .claude/
+
+# Spike response cache (scripts/spike/http.mjs); delete to re-measure.
+scripts/spike/.cache/
