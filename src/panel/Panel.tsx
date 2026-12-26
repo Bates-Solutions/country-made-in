@@ -1,6 +1,7 @@
 import { badgeDetail, badgeState } from '../content/badge-state'
 import type { Claim, ClaimKind, Evidence, OriginVerdict } from '../shared/origin'
 import { Flag } from './Flag'
+import type { Unanswered } from '../shared/deep/outcomes'
 
 const KIND_LABEL: Record<ClaimKind, string> = {
   manufactured: 'Made in',
@@ -99,8 +100,11 @@ export type DeepSearchStatus =
   | { phase: 'searching'; total: number; done: number }
   /** The origins are not granted. The grant is made from the options page. */
   | { phase: 'needs-permission'; hosts: readonly string[] }
-  /** `found` counts what *this* search turned up, not the merged verdict's claims. */
-  | { phase: 'finished'; checked: number; found: number }
+  /**
+   * `found` counts what *this* search turned up, not the merged verdict's claims. `checked`
+   * counts the sources that answered; `unanswered` lists the ones that failed or timed out.
+   */
+  | { phase: 'finished'; checked: number; found: number; unanswered?: readonly Unanswered[] }
   | { phase: 'error'; reason: string }
 
 export interface PanelProps {
@@ -178,13 +182,32 @@ export function Panel({ verdict, onClose, onSearchWider, deep, searchHosts }: Pa
             </p>
           )}
 
-          {deep?.phase === 'finished' && deep.found === 0 && (
+          {deep?.phase === 'finished' && deep.found === 0 && deep.checked > 0 && (
             // Not a failure. "We checked and nobody says" is a real answer, and dressing
             // it up as an error would push the user toward trusting a worse one.
             <p className="mt-1 text-xs text-slate-600">
               Checked {deep.checked} {deep.checked === 1 ? 'source' : 'sources'}; none stated an
               origin for this product.
             </p>
+          )}
+
+          {/* A source that never answered is not one that had nothing to say. Saying which
+              ones, and why, keeps "checked 1, found 0" from reading as an answer. */}
+          {deep?.phase === 'finished' && deep.unanswered && deep.unanswered.length > 0 && (
+            <div className="mt-1 text-xs text-amber-700">
+              <p>
+                {deep.unanswered.length === 1
+                  ? 'One source did not answer, so this is not a full search:'
+                  : `${deep.unanswered.length} sources did not answer, so this is not a full search:`}
+              </p>
+              <ul className="mt-0.5 list-disc pl-4">
+                {deep.unanswered.map((item, i) => (
+                  <li key={`${item.label}-${i}`}>
+                    {item.label}: {item.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {deep?.phase === 'error' && (

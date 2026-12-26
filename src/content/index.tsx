@@ -10,8 +10,9 @@ import { observeListing } from './adapters/listing'
 import { productAsin, runPassiveTier } from './passive'
 import { requiredOrigins } from '../shared/deep/orchestrator'
 import { seedFrom, startDeepSearch } from './deep-search'
+import { summarize } from '../shared/deep/outcomes'
 import type { DeepSearchHandle } from './deep-search'
-import type { ProductSeed } from '../shared/deep/source'
+import type { ProductSeed, SourceOutcome } from '../shared/deep/source'
 import type { Settings } from '../shared/settings'
 
 const TAG = '[country-made-in]'
@@ -31,8 +32,9 @@ function deepSearchHandler(
   if (!SOURCES.some((source) => source.applies(seed))) return null
 
   let handle: DeepSearchHandle | null = null
-  let checked = 0
+  let outcomes: SourceOutcome[] = []
   let total = 0
+  const labelOf = (id: string) => SOURCES.find((source) => source.id === id)?.label ?? id
 
   const cancel = () => {
     handle?.cancel()
@@ -43,7 +45,7 @@ function deepSearchHandler(
     cancel,
     onSearchWider: () => {
       cancel()
-      checked = 0
+      outcomes = []
       total = 0
       updatePanel({ phase: 'searching', total: 0, done: 0 })
 
@@ -57,14 +59,20 @@ function deepSearchHandler(
             updatePanel({ phase: 'searching', total, done: 0 })
             break
           case 'outcome':
-            checked += 1
-            updatePanel({ phase: 'searching', total, done: checked })
+            outcomes.push(event.outcome)
+            updatePanel({ phase: 'searching', total, done: outcomes.length })
             break
-          case 'done':
+          case 'done': {
             // Counted from what this search found, not from the merged verdict — the
             // page may already have supplied a claim, and that is not a deep-tier hit.
-            updatePanel({ phase: 'finished', checked, found: event.foundCount }, event.verdict)
+            // A failed or timed-out source is listed as unanswered, not counted as checked.
+            const { answered, unanswered } = summarize(outcomes, labelOf)
+            updatePanel(
+              { phase: 'finished', checked: answered, found: event.foundCount, unanswered },
+              event.verdict
+            )
             break
+          }
           case 'error':
             updatePanel({ phase: 'error', reason: event.reason })
             break

@@ -3,6 +3,7 @@ import { OriginCache } from '../shared/cache'
 import { SOURCES } from '../shared/deep/registry'
 import { aggregate } from '../shared/origin'
 import { evidenceFrom, requiredOrigins, runDeepSearch } from '../shared/deep/orchestrator'
+import { everySourceAnswered } from '../shared/deep/outcomes'
 import { hasOrigins } from '../shared/deep/permissions'
 import type { DeepSearchEvent, DeepSearchRequest } from '../shared/messages'
 import type { Evidence } from '../shared/origin'
@@ -125,7 +126,8 @@ async function search(
   const verdict = aggregate({
     productKey,
     evidence: dedupe([...existing, ...found]),
-    searchedDeep: true,
+    // A search where a source failed or timed out did not search everywhere it says.
+    searchedDeep: everySourceAnswered(outcomes),
   })
 
   // Persisted under the GTIN where there is one, so the result is reused on every

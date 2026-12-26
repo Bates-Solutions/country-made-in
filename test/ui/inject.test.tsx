@@ -456,6 +456,47 @@ describe('the wider search in the panel', () => {
     expect(shadowText(PANEL_ID)).not.toContain('none stated an origin')
   })
 
+  it('lists a source that did not answer instead of counting it as checked', () => {
+    open({ onSearchWider: () => {} })
+    act(() =>
+      updatePanel({
+        phase: 'finished',
+        checked: 0,
+        found: 0,
+        unanswered: [
+          {
+            label: 'The same product on amazon.ca',
+            reason: 'amazon.ca asked for a robot check; not retried',
+          },
+        ],
+      })
+    )
+    const text = shadowText(PANEL_ID)
+    expect(text).toContain('One source did not answer')
+    expect(text).toContain('amazon.ca asked for a robot check')
+    expect(text).not.toContain('Checked 0 sources')
+    expect(text).not.toContain('none stated an origin')
+  })
+
+  it('shows both the answers and the sources that did not answer', () => {
+    open({ onSearchWider: () => {} })
+    act(() =>
+      updatePanel({
+        phase: 'finished',
+        checked: 2,
+        found: 0,
+        unanswered: [
+          { label: 'A', reason: 'took too long to answer' },
+          { label: 'B', reason: 'HTTP 503' },
+        ],
+      })
+    )
+    const text = shadowText(PANEL_ID)
+    expect(text).toContain('Checked 2 sources; none stated an origin')
+    expect(text).toContain('2 sources did not answer')
+    expect(text).toContain('B: HTTP 503')
+  })
+
   it('surfaces a search error without losing the panel', () => {
     open({ onSearchWider: () => {} })
     act(() => updatePanel({ phase: 'error', reason: 'network unreachable' }))
