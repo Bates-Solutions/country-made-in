@@ -362,8 +362,7 @@ describe('regressions from review of PR #14', () => {
   })
 
   it('stamps dark when the browser asks for it', () => {
-    // jsdom has no matchMedia, so without a stub this path never runs and the theme test
-    // passes for the wrong reason.
+    // jsdom always reports a light preference, so the dark path needs a stub.
     vi.stubGlobal('matchMedia', () => ({
       matches: true,
       addEventListener: () => {},
@@ -374,6 +373,16 @@ describe('regressions from review of PR #14', () => {
         void mountBadge(document.getElementById('productTitle')!, badgeState(verdict()), verdict())
     )
     expect(badgeHost()?.getAttribute('data-theme')).toBe('dark')
+    vi.unstubAllGlobals()
+  })
+
+  it('falls back to light where matchMedia is unavailable', () => {
+    vi.stubGlobal('matchMedia', undefined)
+    act(
+      () =>
+        void mountBadge(document.getElementById('productTitle')!, badgeState(verdict()), verdict())
+    )
+    expect(badgeHost()?.getAttribute('data-theme')).toBe('light')
     vi.unstubAllGlobals()
   })
 })
