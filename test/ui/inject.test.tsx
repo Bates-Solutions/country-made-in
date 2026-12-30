@@ -437,8 +437,7 @@ describe('the wider search in the panel', () => {
     expect(text).toContain('Nothing is read from there until you click')
   })
 
-  it('promises no permission prompt when the search needs no origins', () => {
-    // Claiming Chrome will ask, when it will not, is a promise the extension cannot keep.
+  it('names no hosts when the search needs no origins', () => {
     open({ onSearchWider: () => {} })
     expect(shadowText(PANEL_ID)).not.toContain('to look beyond this page')
   })
