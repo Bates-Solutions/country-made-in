@@ -43,6 +43,11 @@
     "vite": "8.4.6",
     "vitest": "5.1.2"
   },
+  "overrides": {
+    "@crxjs/vite-plugin": {
+      "node-html-parser": "9.1.0"
+    }
+  },
   "engines": {
     "node": ">=22"
   }
