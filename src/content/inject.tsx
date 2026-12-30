@@ -4,6 +4,7 @@ import type { Root } from 'react-dom/client'
 import { Badge } from '../panel/Badge'
 import { ErrorBoundary } from '../panel/ErrorBoundary'
 import { Panel } from '../panel/Panel'
+import { badgeState } from './badge-state'
 import { createUiHost } from './ui-host'
 import type { BadgeState } from './badge-state'
 import type { DeepSearchStatus } from '../panel/Panel'
@@ -44,16 +45,23 @@ interface OpenPanel extends UiHost {
   react: Root
   detach: () => void
   onClose?: () => void
+  onVerdict?: (verdict: OriginVerdict | null) => void
   draw: (deep: DeepSearchStatus, verdict: OriginVerdict | null) => void
   verdict: OriginVerdict | null
 }
 
 let panel: OpenPanel | null = null
 
-/** Update the open panel's search state. No-op if it has been closed. */
+/**
+ * Update the open panel's search state, and its badge when there is a new verdict. No-op if
+ * the panel has been closed.
+ */
 export function updatePanel(deep: DeepSearchStatus, verdict?: OriginVerdict | null): void {
   if (!panel) return
-  if (verdict !== undefined) panel.verdict = verdict
+  if (verdict !== undefined) {
+    panel.verdict = verdict
+    panel.onVerdict?.(verdict)
+  }
   attempt('panel update', () => panel?.draw(deep, panel.verdict))
 }
 
@@ -75,6 +83,8 @@ export interface PanelOptions {
   searchHosts?: readonly string[]
   /** Called when the panel closes, so an in-flight search can be cancelled. */
   onPanelClose?: () => void
+  /** Called with a verdict that replaces the one the panel opened with. */
+  onVerdict?: (verdict: OriginVerdict | null) => void
 }
 
 /** Open the detail panel next to `anchor`. Replaces any panel already open. */
@@ -146,7 +156,15 @@ export function openPanel(
       )
 
     draw({ phase: 'idle' }, verdict)
-    panel = { ...ui, react, detach, draw, verdict, onClose: options.onPanelClose }
+    panel = {
+      ...ui,
+      react,
+      detach,
+      draw,
+      verdict,
+      onClose: options.onPanelClose,
+      onVerdict: options.onVerdict,
+    }
   })
 }
 
@@ -191,13 +209,24 @@ export function mountBadge(
       })
     }
 
-    react.render(
-      <StrictMode>
-        <ErrorBoundary onFail={remove}>
-          <Badge state={state} onOpen={() => openPanel(ui.host, verdict, panelOptions)} />
-        </ErrorBoundary>
-      </StrictMode>
-    )
+    // Redrawn when a wider search answers. Otherwise the badge goes on saying "unknown" next
+    // to a panel that knows, and reopening the panel loses the answer.
+    const draw = (shown: BadgeState, current: OriginVerdict | null) => {
+      if (removed) return
+      const onVerdict = (next: OriginVerdict | null) =>
+        void attempt('badge update', () => draw(badgeState(next), next))
+      react.render(
+        <StrictMode>
+          <ErrorBoundary onFail={remove}>
+            <Badge
+              state={shown}
+              onOpen={() => openPanel(ui.host, current, { ...panelOptions, onVerdict })}
+            />
+          </ErrorBoundary>
+        </StrictMode>
+      )
+    }
+    draw(state, verdict)
 
     return { remove }
   })
