@@ -326,7 +326,7 @@ describe('regressions from review of PR #14', () => {
     expect(document.getElementById(PANEL_ID)).toBeNull()
   })
 
-  it('renders the wider-search button with its permission warning before the prompt', () => {
+  it('renders the wider-search button with the hosts it reads', () => {
     // The copy has to appear before Chrome's prompt, so it must render with the button.
     const container = document.createElement('div')
     document.body.append(container)
@@ -343,7 +343,7 @@ describe('regressions from review of PR #14', () => {
       )
     })
     expect(container.textContent).toContain('Search wider')
-    expect(container.textContent).toContain('Chrome will ask permission the first time')
+    expect(container.textContent).toContain('Nothing is read from there until you click')
   })
 
   it('refuses a javascript: url rather than linking to it', () => {
@@ -387,6 +387,40 @@ describe('regressions from review of PR #14', () => {
   })
 })
 
+describe('the badge after a wider search', () => {
+  const unknown = verdict({ claims: {}, evidence: [] })
+  const clickBadge = () => act(() => badgeHost()!.shadowRoot!.querySelector('button')!.click())
+
+  it('shows the answer the search found, and keeps it when the panel is reopened', () => {
+    const anchor = document.getElementById('productTitle')!
+    act(() => void mountBadge(anchor, badgeState(unknown), unknown))
+    expect(badgeText()).not.toContain('China')
+
+    clickBadge()
+    act(() => updatePanel({ phase: 'finished', checked: 1, found: 1 }, verdict()))
+    expect(badgeText()).toContain('China')
+
+    act(() => closePanel())
+    clickBadge()
+    expect(shadowText(PANEL_ID)).toContain('China')
+  })
+
+  it('updates only the badge whose panel ran the search', () => {
+    document.body.innerHTML = '<span id="a">A</span><span id="b">B</span>'
+    act(() => void mountBadge(document.getElementById('a')!, badgeState(unknown), unknown))
+    act(() => void mountBadge(document.getElementById('b')!, badgeState(unknown), unknown))
+
+    clickBadge()
+    act(() => updatePanel({ phase: 'finished', checked: 1, found: 1 }, verdict()))
+
+    const texts = [...document.querySelectorAll(`[${BADGE_ATTR}]`)].map(
+      (host) => host.shadowRoot!.textContent
+    )
+    expect(texts[0]).toContain('China')
+    expect(texts[1]).not.toContain('China')
+  })
+})
+
 describe('the wider search in the panel', () => {
   const open = (options?: Parameters<typeof openPanel>[2]) =>
     act(() => openPanel(document.getElementById('productTitle')!, verdict(), options))
@@ -396,18 +430,16 @@ describe('the wider search in the panel', () => {
     expect(shadowText(PANEL_ID)).not.toContain('Search wider')
   })
 
-  it('names the hosts it would read, before Chrome is asked', () => {
-    // The prompt is the consequence of this button; the user should know first.
+  it('names the hosts it would read, before the click', () => {
     open({ onSearchWider: () => {}, searchHosts: ['fcc.report', 'wikidata.org'] })
     const text = shadowText(PANEL_ID)
     expect(text).toContain('fcc.report, wikidata.org')
-    expect(text).toContain('Chrome will ask permission the first time')
+    expect(text).toContain('Nothing is read from there until you click')
   })
 
-  it('promises no permission prompt when the search needs no origins', () => {
-    // Claiming Chrome will ask, when it will not, is a promise the extension cannot keep.
+  it('names no hosts when the search needs no origins', () => {
     open({ onSearchWider: () => {} })
-    expect(shadowText(PANEL_ID)).not.toMatch(/Chrome will ask permission/i)
+    expect(shadowText(PANEL_ID)).not.toContain('to look beyond this page')
   })
 
   it('runs the handler on click', () => {

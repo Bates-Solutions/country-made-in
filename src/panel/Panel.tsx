@@ -166,12 +166,11 @@ export function Panel({ verdict, onClose, onSearchWider, deep, searchHosts }: Pa
             {deep?.phase === 'searching' ? `Searching… ${deep.done}/${deep.total}` : 'Search wider'}
           </button>
 
-          {/* Stated before Chrome's prompt appears, not after — the prompt is the
-              consequence of enabling this, and the user should know that first. */}
+          {/* Said before the click, so the user knows where the search will look. */}
           {deep?.phase !== 'searching' && searchHosts && searchHosts.length > 0 && (
             <p className="mt-1 text-xs text-slate-500">
-              Reads {searchHosts.join(', ')} to look beyond this page. Chrome will ask permission
-              the first time, and nothing is read until you allow it.
+              Reads {searchHosts.join(', ')} to look beyond this page. Nothing is read from there
+              until you click.
             </p>
           )}
 
