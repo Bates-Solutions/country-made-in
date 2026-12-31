@@ -213,4 +213,9 @@ describe('isSameProduct', () => {
       isSameProduct(seed({ model: 'hs-103 p2' }), { ...page, gtin: null, model: 'HS103P2' })
     ).toBe(true)
   })
+  it('ignores invisible formatting characters in model numbers', () => {
+    const marked = { ...page, gtin: null, model: '\u200eAB-05M(2)' }
+    expect(isSameProduct(seed({ model: 'AB-05M(2)' }), marked)).toBe(true)
+    expect(isSameProduct(seed({ model: 'AB-06M(2)' }), marked)).toBe(false)
+  })
 })

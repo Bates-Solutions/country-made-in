@@ -18,7 +18,8 @@ The corpus is **31 products** across five marketplaces (amazon.com, .ca, .co.uk,
 [Results](#results-2026-12-19)). **Neither says where a product was made.** The same
 product's page on amazon.ca does, for 8 of the 15 amazon.com products: see
 [the cross-store measurement](#the-same-product-on-amazons-other-stores-the-best-lead-for-amazoncom).
-No adapter has been written yet.
+Its adapter is the only one written (`src/shared/deep/sources/amazon-store.ts`). In a live
+browser it found an origin for [8 of 20 products](#live-check-2026-12-30).
 
 ```
 $ node scripts/spike/measure-source-coverage.mjs            # live, caches responses
@@ -39,10 +40,10 @@ So the deep search matters most on amazon.com, which is also where `correct` can
 scored: a product with no stated origin has no ground truth. The gate has to report
 `found` and `stated` for those separately from `correct` on the 11 that do state one.
 
-`src/shared/deep/registry.ts` is therefore still empty, and a test asserts it stays that
-way. Everything around it (permissions, orchestration, streaming, merging) is built and
-tested, so an adapter that passes the gate is a small addition rather than a new
-subsystem.
+`src/shared/deep/registry.ts` therefore holds only amazon.ca, and a test names the list so
+that adding a source is deliberate. Everything around it (permissions, orchestration,
+streaming, merging) is built and tested, so another adapter that passes the gate is a small
+addition rather than a new subsystem.
 
 ## What gets measured
 
@@ -179,9 +180,36 @@ on the same DeWalt barcode.
   8 of 15 is the first number in this file that moves the US store. Each lookup is one
   extra page request to amazon.ca from the user's browser, same-product checked by GTIN
   or model before any field is used, and the evidence must say which store it came from.
-  Open questions before an adapter: whether amazon.ca answers an extension's background
-  fetch the way it answers a browser tab, how hard to cache (by GTIN, across stores), and
-  the host permission it needs (`https://www.amazon.ca/*`, nothing wider).
+  The host permission it needs is `https://www.amazon.ca/*`, nothing wider. Still open: how
+  hard to cache (by GTIN, across stores).
+
+#### Live check (2026-12-30)
+
+The finished adapter, run from the extension's service worker in a real browser on 20
+amazon.com products outside the corpus, picked by hand while browsing. Counted from the
+lookup log of a debug build (`npm run build:debug`), one result per product.
+
+| Result | Products (of 20) |
+| --- | ---: |
+| amazon.ca states an origin | 8 |
+| ...with a "Country of Origin" row | 5 |
+| ...only via "Country of Publication" (low confidence) | 3 |
+| Same product, no origin stated | 9 |
+| Not listed on amazon.ca under that ASIN (404) | 2 |
+| Rejected by the same-product check | 1 |
+| Robot check, or any other failure | 0 |
+
+- **The live rate is 8 of 20 (40%), against 8 of 15 (53%) in the corpus.** Both samples are
+  small, so the gap may be chance. On "Country of Origin" rows alone it is 5 of 20 against
+  5 of 15.
+- **A background fetch works.** All 20 lookups got a product page or a plain 404.
+- **The usual miss is amazon.ca stating no origin,** which no change to this adapter can fix.
+  A further source is what would raise the rate.
+- **The one rejection was our bug.** The model numbers were equal except for an invisible
+  formatting character on the .ca page. The comparison now ignores those. That page states
+  no origin, so the fix does not change the 8.
+- These answers were not checked against a package or label, so this measures `stated`, not
+  `correct`.
 
 ## Candidates
 
@@ -190,7 +218,7 @@ From plan 05-04, ordered by how close each gets to actual manufacture.
 | Source | Yields | Claim kind | Status |
 | ------ | ------ | ---------- | ------ |
 | FCC ID database | Grantee, often the manufacturing address | `manufactured` | Rejected 2026-12-19: grants refuse scripts; the open grantee register gives the filer's country, and name matching found the wrong company 3 of 7 times |
-| Same ASIN on other Amazon stores | Their stated origin, same product checked by GTIN or model | `manufactured` | Passes 2026-12-19: 8 of 15 amazon.com products, all via amazon.ca; 2 disputed |
+| Same ASIN on other Amazon stores | Their stated origin, same product checked by GTIN or model | `manufactured` | Built, amazon.ca only. 2026-12-19: 8 of 15 corpus products, 2 disputed. Live 2026-12-30: 8 of 20 |
 | Other retailers (B&H, Walmart, Target, Home Depot) | Their own stated origin, keyed on GTIN | `manufactured` | Not measured — see note |
 | Brand's own site / spec sheets | Stated origin | `manufactured` / `brand-origin` | Not measured |
 | Wikidata | Brand → parent company → HQ country | `brand-origin` | Measured 2026-12-19: 12/31 stated, brand-origin only; no adapter until a "brand based in" line is wanted |
