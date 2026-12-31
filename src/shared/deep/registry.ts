@@ -1,4 +1,5 @@
 import { parseInOffscreen } from './offscreen'
+import { logLookup } from './lookup-trace'
 import type { OriginSource } from './source'
 import { amazonStoreSource, fetchSignedOut } from './sources/amazon-store'
 
@@ -20,5 +21,7 @@ export const SOURCES: readonly OriginSource[] = [
   amazonStoreSource('amazon.ca', ['amazon.com'], {
     fetchPage: fetchSignedOut,
     parsePage: parseInOffscreen,
+    // Replaced at build time, so an ordinary build contains no lookup logging at all.
+    ...(import.meta.env.MODE === 'debug' ? { trace: logLookup } : {}),
   }),
 ]

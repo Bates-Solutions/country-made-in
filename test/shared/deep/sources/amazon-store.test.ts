@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { amazonStoreSource, isSameProduct } from '../../../../src/shared/deep/sources/amazon-store'
 import { parseAmazonPage } from '../../../../src/shared/deep/sources/parse-amazon-page'
 import type { FetchedPage } from '../../../../src/shared/deep/sources/amazon-store'
+import type { LookupTrace } from '../../../../src/shared/deep/lookup-trace'
 import type { ProductSeed } from '../../../../src/shared/deep/source'
 
 const FIXTURES = import.meta.glob('../../../fixtures/amazon.ca/*.html', {
@@ -130,6 +131,73 @@ describe('the amazon.ca source', () => {
     const match = page.gtin ? { gtin: page.gtin } : { model: page.model ?? 'none' }
     const evidence = await s.search(seed({ asin: furhab, ...match }), signal)
     for (const e of evidence) expect(e.confidence).toBe('low')
+  })
+})
+
+describe('the lookup trace', () => {
+  /** Run one lookup and return the single trace it reported. */
+  async function traceOf(
+    fetchPage: () => Promise<FetchedPage>,
+    over: Partial<ProductSeed> = {}
+  ): Promise<LookupTrace> {
+    const traces: LookupTrace[] = []
+    const s = amazonStoreSource('amazon.ca', ['amazon.com'], {
+      fetchPage,
+      parsePage: parse,
+      trace: (trace) => traces.push(trace),
+    })
+    await s.search(seed(over), signal).catch(() => {})
+    expect(traces).toHaveLength(1)
+    return traces[0]
+  }
+  const serve =
+    (html: string, status = 200) =>
+    async () => ({ status, html })
+
+  it('records an answer with both sides of the match', async () => {
+    const { gtin } = await maple()
+    const trace = await traceOf(serve(fixture(MAPLE)), { asin: MAPLE, gtin: gtin! })
+    expect(trace).toMatchObject({
+      store: 'amazon.ca',
+      asin: MAPLE,
+      result: 'answer',
+      status: 200,
+      match: 'gtin',
+      seed: { gtin, model: null },
+      page: { gtin },
+    })
+    expect(trace.fields).toEqual([expect.stringMatching(/^Country of Origin: .*Canada/)])
+  })
+
+  it('still lists the origin a rejected match would have given', async () => {
+    const differs = await traceOf(serve(fixture(MAPLE)), { asin: MAPLE, gtin: '00000000000000' })
+    expect(differs).toMatchObject({ result: 'no-match', match: 'gtin-differs' })
+    expect(differs.fields).toHaveLength(1)
+
+    const nothing = await traceOf(serve(fixture(KASA)))
+    expect(nothing).toMatchObject({ result: 'no-match', match: 'nothing-to-compare' })
+  })
+
+  it('tells apart the ways a lookup finds nothing', async () => {
+    const { model } = await kasa()
+    const noOrigin = `<span id="productTitle">X</span><table id="productDetails_techSpec_section_1">
+      <tr><th>Item model number</th><td>${model}</td></tr></table>`
+    expect((await traceOf(serve(noOrigin), { model: model! })).result).toBe('no-origin')
+    expect((await traceOf(serve('', 404))).result).toBe('not-listed')
+    expect((await traceOf(serve('<p>Sorry</p>'))).result).toBe('not-a-product')
+  })
+
+  it('records failures with their reason', async () => {
+    const robot = '<form action="/errors/validateCaptcha"></form>'
+    expect(await traceOf(serve(robot))).toMatchObject({
+      result: 'robot-check',
+      error: expect.stringContaining('robot check'),
+    })
+    expect(await traceOf(serve('', 503))).toMatchObject({ result: 'http-error', status: 503 })
+    const offline = await traceOf(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    expect(offline).toMatchObject({ result: 'error', error: 'Failed to fetch' })
   })
 })
 

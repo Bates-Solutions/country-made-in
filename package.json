@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:debug": "vite build --mode debug",
     "generate:countries": "node scripts/generate-countries.mjs",
     "lint": "eslint src/ test/ scripts/",
     "typecheck": "tsc --noEmit",

@@ -92,6 +92,7 @@ requests only when you ask.
 
 ```bash
 npm run dev        # Vite dev server with HMR
+npm run build:debug  # Build that logs each wider search in the service worker console
 npm run lint       # ESLint
 npm run typecheck  # tsc --noEmit
 npm test           # Vitest

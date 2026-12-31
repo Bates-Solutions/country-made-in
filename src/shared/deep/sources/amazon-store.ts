@@ -1,5 +1,6 @@
 import { fieldToEvidence } from '../../../content/passive'
 import type { Confidence, Evidence } from '../../origin'
+import type { LookupTrace, MatchResult } from '../lookup-trace'
 import type { OriginSource, ProductSeed } from '../source'
 import type { ParsedAmazonPage } from './parse-amazon-page'
 
@@ -34,6 +35,8 @@ export interface AmazonStoreDeps {
   fetchPage(url: string, signal: AbortSignal): Promise<FetchedPage>
   parsePage(html: string, url: string): Promise<ParsedAmazonPage>
   now?: () => Date
+  /** Told how each lookup went, for measuring coverage. Only debug builds pass one. */
+  trace?: (trace: LookupTrace) => void
 }
 
 const STEP_DOWN: Record<Confidence, Confidence> = { high: 'medium', medium: 'low', low: 'low' }
@@ -41,11 +44,17 @@ const STEP_DOWN: Record<Confidence, Confidence> = { high: 'medium', medium: 'low
 const sameModel = (a: string, b: string) =>
   a.replace(/[\s-]/g, '').toLowerCase() === b.replace(/[\s-]/g, '').toLowerCase()
 
+/** How the other store's page compares with the seed: by GTIN, else by model number. */
+export function compareProduct(seed: ProductSeed, page: ParsedAmazonPage): MatchResult {
+  if (seed.gtin && page.gtin) return seed.gtin === page.gtin ? 'gtin' : 'gtin-differs'
+  if (seed.model && page.model) return sameModel(seed.model, page.model) ? 'model' : 'model-differs'
+  return 'nothing-to-compare'
+}
+
 /** Whether the other store's page is provably the same product as the seed. */
 export function isSameProduct(seed: ProductSeed, page: ParsedAmazonPage): boolean {
-  if (seed.gtin && page.gtin) return seed.gtin === page.gtin
-  if (seed.model && page.model) return sameModel(seed.model, page.model)
-  return false
+  const match = compareProduct(seed, page)
+  return match === 'gtin' || match === 'model'
 }
 
 export function amazonStoreSource(
@@ -62,21 +71,59 @@ export function amazonStoreSource(
 
     async search(seed, signal): Promise<Evidence[]> {
       const url = `https://www.${store}/dp/${seed.asin}`
-      const page = await deps.fetchPage(url, signal)
-      if (page.status === 404) return []
-      if (page.status >= 400) throw new Error(`${store} answered HTTP ${page.status}`)
+      // Stays 'error' unless a step below says otherwise, so a fetch or page reader that
+      // throws is still traced.
+      const trace: LookupTrace = {
+        store,
+        asin: seed.asin,
+        result: 'error',
+        seed: { gtin: seed.gtin ?? null, model: seed.model ?? null },
+      }
 
-      const parsed = await deps.parsePage(page.html, url)
-      if (parsed.robotCheck) throw new Error(`${store} asked for a robot check; not retried`)
-      if (!parsed.isProduct || !isSameProduct(seed, parsed)) return []
+      try {
+        const page = await deps.fetchPage(url, signal)
+        trace.status = page.status
+        if (page.status === 404) {
+          trace.result = 'not-listed'
+          return []
+        }
+        if (page.status >= 400) {
+          trace.result = 'http-error'
+          throw new Error(`${store} answered HTTP ${page.status}`)
+        }
 
-      const at = (deps.now ?? (() => new Date()))().toISOString()
-      return parsed.fields.map((field) => ({
-        ...fieldToEvidence(field, url, at),
-        sourceId: id,
-        sourceLabel: `${store}: ${field.label}`,
-        confidence: STEP_DOWN[field.confidence],
-      }))
+        const parsed = await deps.parsePage(page.html, url)
+        if (parsed.robotCheck) {
+          trace.result = 'robot-check'
+          throw new Error(`${store} asked for a robot check; not retried`)
+        }
+        if (!parsed.isProduct) {
+          trace.result = 'not-a-product'
+          return []
+        }
+
+        trace.page = { gtin: parsed.gtin, model: parsed.model }
+        trace.match = compareProduct(seed, parsed)
+        trace.fields = parsed.fields.map((field) => `${field.label}: ${field.rawText}`)
+        if (!isSameProduct(seed, parsed)) {
+          trace.result = 'no-match'
+          return []
+        }
+        trace.result = parsed.fields.length > 0 ? 'answer' : 'no-origin'
+
+        const at = (deps.now ?? (() => new Date()))().toISOString()
+        return parsed.fields.map((field) => ({
+          ...fieldToEvidence(field, url, at),
+          sourceId: id,
+          sourceLabel: `${store}: ${field.label}`,
+          confidence: STEP_DOWN[field.confidence],
+        }))
+      } catch (error) {
+        trace.error = error instanceof Error ? error.message : String(error)
+        throw error
+      } finally {
+        deps.trace?.(trace)
+      }
     },
   }
 }
