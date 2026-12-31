@@ -18,9 +18,9 @@ shows a badge beside the product title. Clicking it opens a panel with everythin
 answer.
 
 > **Status: early.** Origin detection works on product pages: the extension reads the page you are
-> on, shows a badge beside the title and a panel with the evidence behind it. The wider search is
-> not built yet, search-result tiles are not badged, and there is no Chrome Web Store listing, so
-> install from source.
+> on, shows a badge beside the title and a panel with the evidence behind it. The wider search
+> works on `amazon.com` only, search-result tiles are not badged, and there is no Chrome Web Store
+> listing, so install from source.
 
 ## Features
 
@@ -75,9 +75,12 @@ Read these before trusting an answer:
 - **Absence of an answer is common and is not a failure.** Most listings simply do not state an
   origin. "Not stated" is a real result.
 - **The same ASIN is a different product on different marketplaces.** Answers are scoped to the
-  marketplace you are on and are not carried across.
-- **A wider search, only if you ask: not built yet.** Looking beyond the current page costs time
-  and needs extra permissions, so it will happen on a button press and never automatically.
+  marketplace you are on. The wider search uses another store's page only when its barcode, or its
+  model number where there is no barcode to compare, matches.
+- **The wider search is narrow, and runs only if you ask.** On `amazon.com`, **Search wider** in the
+  panel looks up the same product on `amazon.ca`, which often states an origin that `amazon.com`
+  leaves out. It found one for 8 of the 20 products in a live check, so expect it to come back empty
+  often. See [SOURCE-COVERAGE.md](SOURCE-COVERAGE.md).
 - **Search-result tiles are not badged yet.**
 
 ## Privacy
@@ -85,8 +88,11 @@ Read these before trusting an answer:
 There is no backend and no analytics. The extension keeps its answers in `chrome.storage.local`, in
 your browser: up to 2,000 products, each for 30 days, or 7 days when it found no origin. Your
 settings are in `chrome.storage.sync`, which Chrome syncs to your Google account if sync is on.
-Nothing else leaves your browser. The wider search isn't built yet; when it is, it will send
-requests only when you ask.
+
+The extension makes one kind of request, and only when you click **Search wider** on an `amazon.com`
+product: it loads that product's page from `amazon.ca`. The request carries the product's ASIN in
+the address and no cookies, so it isn't tied to your Amazon account, but `amazon.ca` sees your IP
+address as it would for any visit. Nothing else leaves your browser.
 
 ## Development
 
