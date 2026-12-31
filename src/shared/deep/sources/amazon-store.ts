@@ -41,8 +41,13 @@ export interface AmazonStoreDeps {
 
 const STEP_DOWN: Record<Confidence, Confidence> = { high: 'medium', medium: 'low', low: 'low' }
 
-const sameModel = (a: string, b: string) =>
-  a.replace(/[\s-]/g, '').toLowerCase() === b.replace(/[\s-]/g, '').toLowerCase()
+/**
+ * A model number without what stores write differently: case, spaces, hyphens, and the
+ * invisible formatting characters (`\p{Cf}`) Amazon sometimes puts in front of a value.
+ */
+const bareModel = (model: string) => model.replace(/[\s\p{Cf}-]/gu, '').toLowerCase()
+
+const sameModel = (a: string, b: string) => bareModel(a) === bareModel(b)
 
 /** How the other store's page compares with the seed: by GTIN, else by model number. */
 export function compareProduct(seed: ProductSeed, page: ParsedAmazonPage): MatchResult {
